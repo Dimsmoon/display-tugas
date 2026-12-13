@@ -3,204 +3,669 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Assignment Display</title>
-  <link rel="stylesheet" href="style.css">
+  <title>TaskDisplay</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
   <script>
-    if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme === 'dark') {
       document.documentElement.classList.add('dark');
-    } else {
+    } else if (savedTheme === 'light') {
       document.documentElement.classList.remove('dark');
+    } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      document.documentElement.classList.add('dark');
     }
   </script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <style>
-    body { font-family: 'Plus Jakarta Sans', sans-serif; }
-  </style>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
+<body class="antialiased">
 
-<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 antialiased min-h-screen transition-colors duration-300">
+  <!-- Top Navigation Bar -->
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 border-b border-[#E2DFD7] dark:border-[#2E3A4E] bg-[#FFFFFF]/95 dark:bg-[#1A2232]/95 backdrop-blur-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <a href="#list-section" class="inline-flex items-center gap-2.5 text-base sm:text-lg font-bold tracking-tight">
+        <span class="w-8 h-8 rounded-[8px] border border-[#C08532] bg-[#C08532]/10 text-[#C08532] inline-flex items-center justify-center">
+          <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+          </svg>
+        </span>
+        <span>Arsip<span class="text-[#C08532]">Tugas</span></span>
+      </a>
 
-  <!-- Glow Decorative Accent -->
-  <div class="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-96 bg-gradient-to-b from-indigo-100/60 dark:from-indigo-950/40 via-slate-50/40 dark:via-slate-900/40 to-transparent pointer-events-none -z-10 blur-3xl"></div>
-
-  <div class="container mx-auto px-4 py-12 max-w-4xl">
-    
-    <!-- Header -->
-    <header class="mb-10 text-center relative">
-      <div class="absolute right-0 top-0 flex items-center gap-2">
-        <!-- Admin Toggle Button -->
-        <button id="admin-login-btn" class="p-2.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 shadow-sm transition flex items-center justify-center cursor-pointer text-xs font-semibold">
-          🔑 Admin
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          id="theme-toggle-btn"
+          aria-label="Ganti mode tampilan terang atau gelap"
+          class="!min-h-8 h-8 !px-2.5 !py-1 text-xs btn-copper-neutral inline-flex items-center gap-1.5"
+        >
+          <svg id="icon-sun" class="w-3.5 h-3.5 hidden text-[#D4963D]" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg id="icon-moon" class="w-3.5 h-3.5 text-[#C08532]" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+          <span id="theme-btn-label" class="hidden sm:inline">Mode Gelap</span>
         </button>
 
-        <!-- Dark Mode Toggle Button -->
-        <button id="theme-toggle" class="p-2.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 shadow-sm transition flex items-center justify-center cursor-pointer">
-          <span id="theme-text" class="text-xs font-semibold mr-2 hidden md:inline">Mode Gelap</span>
-          <svg id="theme-toggle-dark-icon" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 20 20"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path></svg>
-          <svg id="theme-toggle-light-icon" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 20 20"><path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 100 2h1z" fill-rule="evenodd" clip-rule="evenodd"></path></svg>
+        <button
+          type="button"
+          id="admin-toggle-btn"
+          class="!min-h-8 h-8 !px-3 !py-1 text-xs btn-copper-secondary inline-flex items-center gap-1.5"
+        >
+          <svg class="w-3.5 h-3.5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+          <span id="admin-btn-label">Masuk Admin</span>
         </button>
       </div>
+    </div>
+  </header>
 
-      <span class="inline-block px-3 py-1 mb-3 text-xs font-semibold tracking-wide text-indigo-700 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-100 dark:border-indigo-900/50 rounded-full">
-        Task Repository
-      </span>
-      <h1 class="text-3xl md:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight mb-3">
-        Ruang Simpan <span class="bg-gradient-to-r from-indigo-600 to-violet-600 dark:from-indigo-400 dark:to-violet-400 bg-clip-text text-transparent">Tugas</span>
-      </h1>
-      <p class="text-slate-500 dark:text-slate-400 text-sm md:text-base max-w-md mx-auto">
-        Platform untuk mengunggah, mengelola, dan menampilkan tugas <span class="bg-gradient-to-r from-indigo-600 to-violet-600 dark:from-indigo-400 dark:to-violet-400 bg-clip-text text-transparent font-semibold">Dimas syahrodi hikmal syakir</span>
-      </p>
-    </header>
+  <!-- Hero Section -->
+  <section class="pt-12 pb-10 sm:pt-16 sm:pb-12 px-4 sm:px-6 text-center max-w-4xl mx-auto">
+    <h1 class="text-3xl sm:text-5xl font-bold tracking-tight">
+      Task Display
+      <span class="block text-[#C08532] mt-1">Web kelola arsip tugas Dimas syahrodi hikmal syakir</span>
+    </h1>
+    <p class="mt-4 text-sm sm:text-lg text-[#525866] dark:text-[#CBD5E1] max-w-2xl mx-auto leading-relaxed">
+      Repositori ini dibuat untuk arsip online tugas Dimas syahrodi hikmal syakir
+    </p>
+  </section>
 
-    <!-- Form Upload & Edit Tugas (Disembunyikan secara Default jika Bukan Admin) -->
-    <section id="form-section" class="hidden bg-white/80 dark:bg-slate-800/80 backdrop-blur-md p-6 md:p-8 rounded-3xl border border-slate-200/80 dark:border-slate-700/80 shadow-xl shadow-slate-200/40 dark:shadow-none mb-12 transition-all">
-      <div class="flex items-center justify-between mb-6">
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 pb-16 space-y-10">
+
+    <!-- Panel Form Unggah / Edit Tugas (Khusus Mode Admin) -->
+    <section id="form-section" class="hidden copper-panel p-6 sm:p-8" aria-labelledby="form-heading">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-6 border-b border-[#E2DFD7] dark:border-[#2E3A4E]">
         <div>
-          <h2 id="form-title" class="text-lg font-bold text-slate-800 dark:text-slate-100">Unggah Tugas Baru</h2>
-          <p class="text-xs text-slate-400">Isi informasi detail tugas dengan lengkap</p>
+          <p class="font-mono text-xs uppercase tracking-wider text-[#C08532]">Panel Administrator</p>
+          <h2 id="form-heading" class="text-xl sm:text-2xl font-bold mt-1">
+            Unggah Tugas Baru
+          </h2>
         </div>
-        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span id="admin-status-tag" class="font-mono text-xs px-3 py-1 rounded-[8px] bg-[#C08532]/15 text-[#9A651D] dark:text-[#E0A854] border border-[#C08532]/40">
+          MODE ADMIN
+        </span>
       </div>
 
-      <form id="task-form" class="space-y-5">
+      <form id="task-form" class="space-y-5" novalidate>
         <input type="hidden" id="task-id">
-        
+
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Judul Tugas</label>
-            <input type="text" id="title" class="w-full bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none transition" placeholder="Misal: Laporan Praktikum Modul 1" required>
+            <label for="title" class="block text-xs font-semibold uppercase tracking-wider mb-2">
+              Judul Tugas
+            </label>
+            <input
+              type="text"
+              id="title"
+              required
+              placeholder="Contoh: Laporan Praktikum Modul 4"
+              class="w-full h-10 px-3.5 py-2 text-sm copper-input"
+            >
           </div>
+
           <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Mata Kuliah</label>
-            <input type="text" id="course" class="w-full bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none transition" placeholder="Misal: Pemrograman Berbasis Platform" required>
+            <label for="course" class="block text-xs font-semibold uppercase tracking-wider mb-2">
+              Mata Kuliah
+            </label>
+            <input
+              type="text"
+              id="course"
+              required
+              placeholder="Contoh: Pemrograman Berbasis Platform"
+              class="w-full h-10 px-3.5 py-2 text-sm copper-input"
+            >
           </div>
         </div>
 
         <div>
-          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Deskripsi Tugas</label>
-          <textarea id="description" rows="3" class="w-full bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none transition resize-none" placeholder="Penjelasan singkat tugas atau petunjuk pengerjaan..."></textarea>
+          <label for="description" class="block text-xs font-semibold uppercase tracking-wider mb-2">
+            Deskripsi dan Catatan
+          </label>
+          <textarea
+            id="description"
+            rows="3"
+            placeholder="Ringkasan pengerjaan, alat atau bahasa yang dipakai, dan catatan revisi..."
+            class="w-full px-3.5 py-2.5 text-sm copper-input"
+          ></textarea>
         </div>
 
-        <div id="file-input-container">
-          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">File Dokumen</label>
-          <div id="dropzone-box" class="relative flex flex-col items-center justify-center p-6 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-2xl bg-slate-50/50 dark:bg-slate-900/40 hover:bg-indigo-50/30 dark:hover:bg-indigo-950/30 hover:border-indigo-300 dark:hover:border-indigo-700 transition group cursor-pointer">
-            <svg id="dropzone-icon" class="w-8 h-8 text-slate-400 group-hover:text-indigo-500 mb-2 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
-            </svg>
-            <p id="file-name-text" class="text-xs font-medium text-slate-600 dark:text-slate-300 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 text-center">Klik untuk memilih file dokumen</p>
-            <p id="file-sub-text" class="text-[11px] text-slate-400 mt-1">Mendukung PDF, DOCX, ZIP, PNG, dll. (Maks 50 MB)</p>
-            <input type="file" id="file" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+        <div>
+          <label id="file-label" for="file" class="block text-xs font-semibold uppercase tracking-wider mb-2">
+            Berkas Tugas (Maksimal 45 MB)
+          </label>
+          <div class="border border-dashed border-[#C08532]/60 rounded-[10px] p-5 bg-[#F2F1ED]/70 dark:bg-[#111827]/60">
+            <input
+              type="file"
+              id="file"
+              class="block w-full text-xs sm:text-sm file:mr-4 file:h-9 file:px-3.5 file:py-1.5 file:rounded-[8px] file:border-0 file:bg-[#C08532] file:text-[#FFFFFF] file:font-semibold hover:file:bg-[#A66F24]"
+            >
+            <p id="file-selection-info" class="mt-2.5 font-mono text-xs text-[#525866] dark:text-[#CBD5E1]">
+              Belum ada berkas dipilih.
+            </p>
+            <p id="edit-file-hint" class="hidden mt-1 text-xs text-[#C08532]">
+              Kosongkan jika ingin mempertahankan berkas lama. Pilih berkas baru bila ingin mengganti isi berkas.
+            </p>
           </div>
         </div>
 
-        <div class="flex items-center gap-3 pt-2">
-          <button type="submit" id="submit-btn" class="flex-1 md:flex-none bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold text-sm px-6 py-3 rounded-xl shadow-lg shadow-indigo-500/25 transition-all duration-200">
-            Unggah Tugas
+        <p id="upload-progress-text" class="hidden font-mono text-xs text-[#C08532]"></p>
+
+        <div class="flex flex-wrap items-center gap-2.5 pt-1">
+          <button
+            type="submit"
+            id="submit-task-btn"
+            class="h-9 px-4 text-xs sm:text-sm btn-copper-primary"
+          >
+            Simpan Tugas
           </button>
-          <button type="button" id="cancel-btn" class="hidden bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-semibold text-sm px-5 py-3 rounded-xl transition">
+          <button
+            type="button"
+            id="cancel-edit-btn"
+            class="hidden h-9 px-3.5 text-xs sm:text-sm btn-copper-neutral"
+          >
             Batal Edit
           </button>
         </div>
       </form>
     </section>
 
-    <!-- Display List Tugas -->
-    <section>
-      <div class="flex items-center justify-between mb-6">
-        <h2 class="text-xl font-bold text-slate-900 dark:text-white">Daftar Berkas Tugas</h2>
-        <span class="text-xs text-slate-400 font-medium">Diperbarui secara otomatis</span>
+    <!-- Tampilan Detail Tugas Langsung di Halaman + Komentar -->
+    <section id="detail-section" class="hidden copper-panel p-6 sm:p-8" aria-labelledby="detail-title">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-5 mb-6 border-b border-[#D6D2C7] dark:border-[#334155]">
+        <button
+          type="button"
+          id="back-to-list-btn"
+          aria-label="Kembali ke daftar tugas"
+          title="Kembali ke daftar"
+          class="btn-icon-action"
+        >
+          <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+
+        <div id="detail-admin-actions" class="hidden flex items-center gap-2">
+          <button
+            type="button"
+            id="detail-edit-btn"
+            aria-label="Edit tugas"
+            title="Edit tugas"
+            class="btn-icon-action btn-icon-edit"
+          >
+            <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            id="detail-delete-btn"
+            aria-label="Hapus tugas"
+            title="Hapus tugas"
+            class="btn-icon-action btn-icon-delete"
+          >
+            <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+          </button>
+        </div>
       </div>
 
-      <div id="task-list" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+      <article class="space-y-6">
+        <div class="flex flex-wrap items-center gap-3">
+          <span id="detail-course" class="font-mono text-xs px-3 py-1 rounded-[8px] bg-[#C08532]/15 text-[#9A651D] dark:text-[#E0A854] border border-[#C08532]/35"></span>
+          <span id="detail-date" class="font-mono text-xs text-[#525866] dark:text-[#CBD5E1]"></span>
+        </div>
+
+        <h2 id="detail-title" class="text-2xl sm:text-3xl font-bold leading-snug"></h2>
+
+        <p id="detail-description" class="text-sm sm:text-base leading-relaxed whitespace-pre-line max-w-[72ch]"></p>
+
+        <div class="p-5 rounded-[10px] border border-[#E2DFD7] dark:border-[#2E3A4E] bg-[#F2F1ED]/70 dark:bg-[#111827]/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="min-w-0">
+            <p class="font-mono text-xs uppercase tracking-wider text-[#C08532]">Berkas Terlampir</p>
+            <p id="detail-file-name" class="font-mono text-sm font-medium truncate mt-1"></p>
+            <p id="detail-file-size" class="font-mono text-xs text-[#525866] dark:text-[#CBD5E1] mt-0.5"></p>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              id="detail-preview-toggle-btn"
+              aria-label="Pratinjau berkas"
+              title="Pratinjau berkas"
+              class="btn-icon-action"
+            >
+              <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+            </button>
+            <a
+              id="detail-download-link"
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+              download
+              aria-label="Unduh berkas"
+              title="Unduh berkas"
+              class="btn-icon-action"
+            >
+              <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+            </a>
+          </div>
+        </div>
+
+        <div id="detail-preview-box" class="hidden border border-[#E2DFD7] dark:border-[#2E3A4E] rounded-[10px] p-4 bg-[#FFFFFF] dark:bg-[#111827]"></div>
+      </article>
+
+      <!-- Bagian Komentar pada Tugas -->
+      <div class="mt-10 pt-8 border-t border-[#E2DFD7] dark:border-[#2E3A4E]">
+        <h3 class="text-lg sm:text-xl font-bold mb-5">
+          Komentar (<span id="comment-count" class="font-mono text-[#C08532]">0</span>)
+        </h3>
+
+        <form id="comment-form" class="space-y-4 mb-7 p-5 rounded-[10px] border border-[#E2DFD7] dark:border-[#2E3A4E] bg-[#F2F1ED]/60 dark:bg-[#111827]/60" novalidate>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="comment-author" class="block text-xs font-semibold uppercase tracking-wider mb-1.5">
+                Nama
+              </label>
+              <input
+                type="text"
+                id="comment-author"
+                required
+                placeholder="Nama kamu"
+                class="w-full h-10 px-3.5 py-2 text-sm copper-input"
+              >
+            </div>
+          </div>
+
+          <div>
+            <label for="comment-body" class="block text-xs font-semibold uppercase tracking-wider mb-1.5">
+              Isi Komentar
+            </label>
+            <textarea
+              id="comment-body"
+              rows="2"
+              required
+              placeholder="Tulis pertanyaan, masukan, atau catatan untuk tugas ini..."
+              class="w-full px-3.5 py-2.5 text-sm copper-input"
+            ></textarea>
+          </div>
+
+          <button
+            type="submit"
+            id="submit-comment-btn"
+            class="h-9 px-4 text-xs sm:text-sm btn-copper-primary"
+          >
+            Kirim Komentar
+          </button>
+        </form>
+
+        <div id="comment-list" class="space-y-3"></div>
+      </div>
     </section>
-  </div>
 
-  <!-- Modal Admin PIN Login -->
-  <div id="admin-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-50 opacity-0 pointer-events-none transition-all duration-200">
-    <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 md:p-8 max-w-sm w-full shadow-2xl flex flex-col items-center text-center border border-slate-100 dark:border-slate-700">
-      <div class="w-12 h-12 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 rounded-2xl flex items-center justify-center mb-4 border border-indigo-100 dark:border-indigo-900/50">
-        🔑
+    <!-- Daftar Tugas, Pencarian, dan Filter dalam Panel Terbingkai -->
+    <section id="list-section" class="copper-panel p-5 sm:p-8" aria-labelledby="list-heading">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 mb-7 border-b border-[#E2DFD7] dark:border-[#2E3A4E]">
+        <div>
+          <p class="font-mono text-xs uppercase tracking-wider text-[#C08532] mb-1">Katalog Berkas</p>
+          <h2 id="list-heading" class="text-2xl sm:text-3xl font-bold">
+            Daftar Tugas
+          </h2>
+          <p id="task-summary-text" class="font-mono text-xs text-[#525866] dark:text-[#CBD5E1] mt-1.5">
+            Memuat data...
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full lg:w-auto lg:min-w-[460px]">
+          <div>
+            <label for="search-input" class="block text-xs font-semibold uppercase tracking-wider mb-1.5">
+              Cari Tugas
+            </label>
+            <input
+              type="search"
+              id="search-input"
+              placeholder="Judul, mata kuliah, deskripsi..."
+              class="w-full h-10 px-3.5 py-2 text-sm copper-input"
+            >
+          </div>
+
+          <div id="course-dropdown-wrapper" class="relative">
+            <label id="course-filter-label" for="course-filter-trigger" class="block text-xs font-semibold uppercase tracking-wider mb-1.5">
+              Filter Mata Kuliah
+            </label>
+
+            <!-- Select tersembunyi untuk menjaga kompatibilitas penuh dengan script.js -->
+            <select id="course-filter" tabindex="-1" aria-hidden="true" class="sr-only">
+              <option value="ALL">Semua Mata Kuliah</option>
+            </select>
+
+            <button
+              type="button"
+              id="course-filter-trigger"
+              role="combobox"
+              aria-expanded="false"
+              aria-haspopup="listbox"
+              aria-controls="course-filter-listbox"
+              aria-labelledby="course-filter-label course-filter-value"
+              class="w-full h-10 px-3.5 py-2 text-sm copper-dropdown-trigger flex items-center justify-between gap-3 text-left"
+            >
+              <span id="course-filter-value" class="truncate">Semua Mata Kuliah</span>
+              <svg
+                id="course-filter-chevron"
+                class="w-4 h-4 shrink-0 text-[#C08532] transition-transform duration-200"
+                aria-hidden="true"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+
+            <ul
+              id="course-filter-listbox"
+              role="listbox"
+              aria-labelledby="course-filter-label"
+              class="hidden opacity-0 -translate-y-1.5 pointer-events-none absolute left-0 right-0 mt-2 z-20 max-h-64 overflow-y-auto p-1.5 rounded-[12px] border border-[#E2DFD7] dark:border-[#2E3A4E] bg-[#FFFFFF] dark:bg-[#1A2232] shadow-lg transition-all duration-200 ease-out"
+            ></ul>
+          </div>
+        </div>
       </div>
-      <h3 class="text-lg font-bold text-slate-800 dark:text-white mb-1">Verifikasi Mode Admin</h3>
-      <p class="text-xs text-slate-500 dark:text-slate-400 mb-5">Masukkan PIN Rahasia untuk mengelola tugas.</p>
-      
-      <input type="password" id="admin-pin-input" class="w-full bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-center text-sm font-bold tracking-widest text-slate-800 dark:text-slate-100 mb-5 outline-none focus:border-indigo-500" placeholder="••••••">
 
-      <div class="flex items-center gap-3 w-full">
-        <button id="cancel-admin-btn" class="flex-1 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-semibold text-xs py-3 rounded-xl transition">
+      <div id="task-list" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+    </section>
+
+  </main>
+
+  <!-- Dialog PIN Admin -->
+  <div
+    id="admin-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="admin-modal-title"
+    class="hidden fixed inset-0 z-40 bg-[#111827]/65 flex items-center justify-center p-4"
+  >
+    <div class="copper-panel w-full max-w-sm p-6 space-y-4">
+      <h2 id="admin-modal-title" class="text-xl font-bold">
+        Verifikasi PIN Admin
+      </h2>
+      <p class="text-xs sm:text-sm text-[#525866] dark:text-[#CBD5E1]">
+        Masukkan PIN rahasia untuk mengunggah, mengubah, atau menghapus tugas.
+      </p>
+      <div>
+        <label for="admin-pin-input" class="block text-xs font-semibold uppercase tracking-wider mb-1.5">
+          PIN Admin
+        </label>
+        <input
+          type="password"
+          id="admin-pin-input"
+          autocomplete="current-password"
+          class="w-full h-10 px-3.5 py-2 font-mono text-sm copper-input"
+        >
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" id="cancel-admin-modal-btn" class="h-9 px-3.5 text-xs sm:text-sm btn-copper-neutral">
           Batal
         </button>
-        <button id="submit-admin-pin-btn" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs py-3 rounded-xl shadow-lg shadow-indigo-500/25 transition">
+        <button type="button" id="submit-admin-pin-btn" class="h-9 px-4 text-xs sm:text-sm btn-copper-primary">
           Masuk
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Modal Warning -->
-  <div id="warning-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-50 opacity-0 pointer-events-none transition-all duration-200">
-    <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 md:p-8 max-w-sm w-full shadow-2xl flex flex-col items-center text-center border border-slate-100 dark:border-slate-700">
-      <div class="w-12 h-12 bg-amber-50 dark:bg-amber-950/50 text-amber-500 rounded-2xl flex items-center justify-center mb-4 border border-amber-100 dark:border-amber-900/50">
-        ⚠️
-      </div>
-      <h3 class="text-lg font-bold text-slate-800 dark:text-white mb-2">Pemberitahuan</h3>
-      <p id="warning-message" class="text-xs text-slate-500 dark:text-slate-400 mb-6 leading-relaxed">Pesan warning akan muncul di sini.</p>
-      <button id="close-warning-btn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs py-3 rounded-xl shadow-lg shadow-indigo-500/25 transition cursor-pointer">
-        Mengerti
-      </button>
-    </div>
-  </div>
-
-  <!-- Modal Konfirmasi Hapus -->
-  <div id="delete-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-50 opacity-0 pointer-events-none transition-all duration-200">
-    <div id="modal-card" class="bg-white dark:bg-slate-800 rounded-3xl p-6 md:p-8 max-w-sm w-full shadow-2xl flex flex-col items-center text-center border border-slate-100 dark:border-slate-700">
-      <div class="w-12 h-12 bg-rose-50 dark:bg-rose-950/50 text-rose-500 rounded-2xl flex items-center justify-center mb-4 border border-rose-100 dark:border-rose-900/50">
-        🗑️
-      </div>
-      <h3 class="text-lg font-bold text-slate-800 dark:text-white mb-1">Hapus Tugas Ini?</h3>
-      <p class="text-xs text-slate-500 dark:text-slate-400 mb-6 leading-relaxed">Tugas dan file dokumen yang dihapus tidak dapat dikembalikan lagi.</p>
-      <div class="flex items-center gap-3 w-full">
-        <button id="cancel-delete-btn" class="flex-1 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-semibold text-xs py-3 rounded-xl transition">Batal</button>
-        <button id="confirm-delete-btn" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs py-3 rounded-xl shadow-lg shadow-rose-500/25 transition">Ya, Hapus</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal Konfirmasi Keluar Admin -->
-  <div id="logout-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-50 opacity-0 pointer-events-none transition-all duration-200">
-    <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 md:p-8 max-w-sm w-full shadow-2xl flex flex-col items-center text-center border border-slate-100 dark:border-slate-700">
-      <div class="w-12 h-12 bg-amber-50 dark:bg-amber-950/50 text-amber-500 rounded-2xl flex items-center justify-center mb-4 border border-amber-100 dark:border-amber-900/50">
-        🚪
-      </div>
-      <h3 class="text-lg font-bold text-slate-800 dark:text-white mb-1">Keluar Mode Admin?</h3>
-      <p class="text-xs text-slate-500 dark:text-slate-400 mb-6 leading-relaxed">Form unggah dan opsi edit/hapus akan disembunyikan kembali.</p>
-      
-      <div class="flex items-center gap-3 w-full">
-        <button id="cancel-logout-btn" class="flex-1 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-semibold text-xs py-3 rounded-xl transition cursor-pointer">
+  <!-- Dialog Konfirmasi Keluar Admin -->
+  <div
+    id="logout-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="logout-modal-title"
+    class="hidden fixed inset-0 z-40 bg-[#111827]/65 flex items-center justify-center p-4"
+  >
+    <div class="copper-panel w-full max-w-sm p-6 space-y-4">
+      <h2 id="logout-modal-title" class="text-xl font-bold">
+        Keluar Mode Admin?
+      </h2>
+      <p class="text-xs sm:text-sm text-[#525866] dark:text-[#CBD5E1]">
+        Panel unggah, ubah, dan hapus tugas akan ditutup kembali.
+      </p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" id="cancel-logout-btn" class="h-9 px-3.5 text-xs sm:text-sm btn-copper-neutral">
           Batal
         </button>
-        <button id="confirm-logout-btn" class="flex-1 bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs py-3 rounded-xl shadow-lg shadow-amber-500/25 transition cursor-pointer">
-          Ya, Keluar
+        <button type="button" id="confirm-logout-btn" class="h-9 px-4 text-xs sm:text-sm btn-copper-primary">
+          Keluar
         </button>
       </div>
     </div>
   </div>
 
-
-  <!-- Modal Preview -->
-  <div id="preview-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-md flex items-center justify-center p-4 z-50 opacity-0 pointer-events-none transition-all duration-200">
-    <div class="bg-white dark:bg-slate-800 rounded-3xl w-full max-w-3xl h-[80vh] flex flex-col shadow-2xl overflow-hidden border border-slate-100 dark:border-slate-700">
-      <div class="p-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-slate-50 dark:bg-slate-900/80">
-        <h3 id="preview-title" class="font-bold text-sm text-slate-800 dark:text-slate-200 truncate pr-4">Preview File</h3>
-        <button id="close-preview-btn" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1.5 rounded-xl hover:bg-slate-200/50 dark:hover:bg-slate-700 transition cursor-pointer">✖</button>
+  <!-- Dialog Konfirmasi Hapus Tugas -->
+  <div
+    id="delete-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="delete-modal-title"
+    class="hidden fixed inset-0 z-40 bg-[#111827]/65 flex items-center justify-center p-4"
+  >
+    <div class="copper-panel w-full max-w-sm p-6 space-y-4">
+      <h2 id="delete-modal-title" class="text-xl font-bold">
+        Hapus Tugas Ini?
+      </h2>
+      <p class="text-xs sm:text-sm text-[#525866] dark:text-[#CBD5E1]">
+        Data tugas, komentar terkait, dan berkas di penyimpanan akan dihapus permanen.
+      </p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" id="cancel-delete-btn" class="h-9 px-3.5 text-xs sm:text-sm btn-copper-neutral">
+          Batal
+        </button>
+        <button type="button" id="confirm-delete-btn" class="h-9 px-4 text-xs sm:text-sm rounded-[8px] border border-[#DC2626] bg-[#DC2626] text-[#FFFFFF] font-semibold hover:opacity-90">
+          Hapus Permanen
+        </button>
       </div>
-      <div class="flex-1 bg-slate-100 dark:bg-slate-950 p-2 relative flex items-center justify-center overflow-hidden" id="preview-body"></div>
     </div>
   </div>
 
-  <script src="script.js"></script>
+  <!-- Dialog Pemberitahuan / Peringatan -->
+  <div
+    id="notice-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="notice-modal-title"
+    class="hidden fixed inset-0 z-50 bg-[#111827]/65 flex items-center justify-center p-4"
+  >
+    <div class="copper-panel w-full max-w-sm p-6 space-y-4">
+      <h2 id="notice-modal-title" class="text-xl font-bold">
+        Pemberitahuan
+      </h2>
+      <p id="notice-modal-message" class="text-xs sm:text-sm leading-relaxed"></p>
+      <div class="flex justify-end pt-2">
+        <button type="button" id="close-notice-btn" class="h-9 px-4 text-xs sm:text-sm btn-copper-primary">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="/script.js"></script>
+  <script>
+    (function initInteractiveCourseDropdown() {
+      const nativeSelect = document.getElementById('course-filter');
+      const trigger = document.getElementById('course-filter-trigger');
+      const valueLabel = document.getElementById('course-filter-value');
+      const chevron = document.getElementById('course-filter-chevron');
+      const listbox = document.getElementById('course-filter-listbox');
+      const wrapper = document.getElementById('course-dropdown-wrapper');
+
+      if (!nativeSelect || !trigger || !valueLabel || !chevron || !listbox || !wrapper) return;
+
+      let isOpen = false;
+      let activeIndex = 0;
+
+      function getOptions() {
+        return Array.from(nativeSelect.options).map((opt) => ({
+          value: opt.value,
+          label: opt.textContent.trim()
+        }));
+      }
+
+      function setOpen(nextOpen) {
+        isOpen = nextOpen;
+        trigger.setAttribute('aria-expanded', String(isOpen));
+        chevron.classList.toggle('rotate-180', isOpen);
+
+        if (isOpen) {
+          renderOptions();
+          listbox.classList.remove('hidden', 'pointer-events-none');
+          requestAnimationFrame(() => {
+            listbox.classList.remove('opacity-0', '-translate-y-1.5');
+            listbox.classList.add('opacity-100', 'translate-y-0');
+          });
+        } else {
+          listbox.classList.remove('opacity-100', 'translate-y-0');
+          listbox.classList.add('opacity-0', '-translate-y-1.5', 'pointer-events-none');
+          window.setTimeout(() => {
+            if (!isOpen) listbox.classList.add('hidden');
+          }, 180);
+        }
+      }
+
+      function selectValue(val) {
+        if (nativeSelect.value !== val) {
+          nativeSelect.value = val;
+          nativeSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        syncFromNative();
+        setOpen(false);
+        trigger.focus();
+      }
+
+      function syncFromNative() {
+        const opts = getOptions();
+        const selected = opts.find((o) => o.value === nativeSelect.value) || opts[0];
+        if (selected) {
+          valueLabel.textContent = selected.label;
+          activeIndex = Math.max(0, opts.findIndex((o) => o.value === selected.value));
+        }
+        if (isOpen) renderOptions();
+      }
+
+      function renderOptions() {
+        const opts = getOptions();
+        listbox.innerHTML = '';
+
+        opts.forEach((opt, idx) => {
+          const isSelected = opt.value === nativeSelect.value;
+          const isFocused = idx === activeIndex;
+
+          const item = document.createElement('li');
+          item.setAttribute('role', 'option');
+          item.setAttribute('aria-selected', String(isSelected));
+          item.dataset.value = opt.value;
+          item.className = [
+            'min-h-[40px] px-3.5 py-2 rounded-[8px] text-sm flex items-center justify-between gap-2 select-none cursor-pointer transition-colors duration-150',
+            isSelected
+              ? 'bg-[#C08532]/15 text-[#9A651D] dark:text-[#E0A854] font-semibold'
+              : isFocused
+                ? 'bg-[#F2F1ED] dark:bg-[#243044] text-[#111827] dark:text-[#F2F1ED]'
+                : 'text-[#111827] dark:text-[#F2F1ED] hover:bg-[#F2F1ED] dark:hover:bg-[#243044]'
+          ].join(' ');
+
+          const textSpan = document.createElement('span');
+          textSpan.className = 'truncate';
+          textSpan.textContent = opt.label;
+          item.appendChild(textSpan);
+
+          if (isSelected) {
+            const dot = document.createElement('span');
+            dot.className = 'w-2 h-2 rounded-full bg-[#C08532] shrink-0';
+            dot.setAttribute('aria-hidden', 'true');
+            item.appendChild(dot);
+          }
+
+          item.addEventListener('pointerenter', () => {
+            activeIndex = idx;
+          });
+
+          item.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            selectValue(opt.value);
+          });
+
+          listbox.appendChild(item);
+        });
+      }
+
+      trigger.addEventListener('click', (e) => {
+        e.preventDefault();
+        setOpen(!isOpen);
+      });
+
+      trigger.addEventListener('keydown', (e) => {
+        const opts = getOptions();
+        if (!opts.length) return;
+
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (!isOpen) {
+            setOpen(true);
+          } else {
+            activeIndex = (activeIndex + 1) % opts.length;
+            renderOptions();
+          }
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (!isOpen) {
+            setOpen(true);
+          } else {
+            activeIndex = (activeIndex - 1 + opts.length) % opts.length;
+            renderOptions();
+          }
+        } else if (e.key === 'Enter' || e.key === ' ') {
+          if (isOpen) {
+            e.preventDefault();
+            const chosen = opts[activeIndex];
+            if (chosen) selectValue(chosen.value);
+          }
+        } else if (e.key === 'Escape' && isOpen) {
+          e.preventDefault();
+          setOpen(false);
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        if (isOpen && !wrapper.contains(e.target)) {
+          setOpen(false);
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && isOpen) {
+          setOpen(false);
+          trigger.focus();
+        }
+      });
+
+      nativeSelect.addEventListener('change', syncFromNative);
+
+      const observer = new MutationObserver(syncFromNative);
+      observer.observe(nativeSelect, { childList: true, subtree: true });
+
+      syncFromNative();
+    })();
+  </script>
 </body>
 </html>
