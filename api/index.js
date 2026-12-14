@@ -8,6 +8,12 @@ const app = express();
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 
+function inferFileName(row) {
+  const raw = String((row && (row.file_path || row.file_url)) || '').trim();
+  const clean = raw.split('?')[0].split('/').pop() || '';
+  return clean || 'berkas-tugas';
+}
+
 const verifyAdminPin = (req, res, next) => {
   const clientPin = req.headers['x-admin-pin'];
   const serverPin = process.env.ADMIN_PIN;
@@ -45,19 +51,27 @@ app.get('/api/tasks', async (req, res) => {
     if (q) {
       params.push(`%${q}%`);
       const idx = params.length;
-      conditions.push(`(LOWER(title) LIKE $${idx} OR LOWER(course) LIKE $${idx} OR LOWER(COALESCE(description, '')) LIKE $${idx} OR LOWER(file_name) LIKE $${idx})`);
+      conditions.push(
+        `(LOWER(title) LIKE $${idx} OR LOWER(course) LIKE $${idx} OR LOWER(COALESCE(description, '')) LIKE $${idx} OR LOWER(COALESCE(file_path, '')) LIKE $${idx} OR LOWER(COALESCE(file_url, '')) LIKE $${idx})`
+      );
     }
 
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
     const { rows } = await pool.query(
-      `SELECT id, title, course, description, file_name, file_size, file_url, file_path, created_at
+      `SELECT id, title, course, description, file_url, file_path, created_at
        FROM tasks
        ${whereClause}
        ORDER BY created_at DESC`,
       params
     );
 
-    res.json(rows);
+    const formatted = rows.map((row) => ({
+      ...row,
+      file_name: inferFileName(row),
+      file_size: 0
+    }));
+
+    res.json(formatted);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -73,29 +87,38 @@ app.post('/api/tasks', verifyAdminPin, async (req, res) => {
     const fileUrl = String(req.body.file_url || '').trim();
     const filePath = String(req.body.file_path || '').trim();
 
-    if (!title || !course || !fileUrl || !filePath || !fileName) {
+    if (!title || !course || !fileUrl || !filePath) {
       return res.status(400).json({ error: 'Judul, mata kuliah, dan informasi berkas wajib diisi.' });
     }
 
-    const dupResult = await pool.query(
-      'SELECT id FROM tasks WHERE LOWER(file_name) = LOWER($1) LIMIT 1',
-      [fileName]
-    );
+    if (fileName) {
+      const dupResult = await pool.query(
+        'SELECT id FROM tasks WHERE LOWER(file_path) LIKE LOWER($1) LIMIT 1',
+        [`%${fileName}`]
+      );
 
-    if (dupResult.rows.length > 0) {
-      return res.status(400).json({
-        error: `Berkas "${fileName}" sudah terdaftar. Ganti nama berkas sebelum mengunggah.`
-      });
+      if (dupResult.rows.length > 0) {
+        return res.status(400).json({
+          error: `Berkas "${fileName}" sudah terdaftar. Ganti nama berkas sebelum mengunggah.`
+        });
+      }
     }
 
     const { rows } = await pool.query(
-      `INSERT INTO tasks (title, course, description, file_name, file_size, file_url, file_path)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
-       RETURNING *`,
-      [title, course, description, fileName, fileSize, fileUrl, filePath]
+      `INSERT INTO tasks (title, course, description, file_url, file_path)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING id, title, course, description, file_url, file_path, created_at`,
+      [title, course, description, fileUrl, filePath]
     );
 
-    res.status(201).json({ message: 'Tugas berhasil disimpan.', task: rows[0] });
+    res.status(201).json({
+      message: 'Tugas berhasil disimpan.',
+      task: {
+        ...rows[0],
+        file_name: fileName || inferFileName(rows[0]),
+        file_size: fileSize
+      }
+    });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -122,35 +145,29 @@ app.put('/api/tasks/:id', verifyAdminPin, async (req, res) => {
       return res.status(400).json({ error: 'Judul dan mata kuliah wajib diisi.' });
     }
 
-    const hasNewFile = Boolean(req.body.file_url && req.body.file_path && req.body.file_name);
-    const nextFileName = hasNewFile ? String(req.body.file_name).trim() : currentTask.file_name;
-    const nextFileSize = hasNewFile ? Number(req.body.file_size || 0) : Number(currentTask.file_size || 0);
+    const hasNewFile = Boolean(req.body.file_url && req.body.file_path);
     const nextFileUrl = hasNewFile ? String(req.body.file_url).trim() : currentTask.file_url;
     const nextFilePath = hasNewFile ? String(req.body.file_path).trim() : currentTask.file_path;
-
-    if (hasNewFile && nextFileName.toLowerCase() !== String(currentTask.file_name).toLowerCase()) {
-      const dupResult = await pool.query(
-        'SELECT id FROM tasks WHERE LOWER(file_name) = LOWER($1) AND id <> $2 LIMIT 1',
-        [nextFileName, id]
-      );
-      if (dupResult.rows.length > 0) {
-        return res.status(400).json({
-          error: `Berkas "${nextFileName}" sudah dipakai tugas lain.`
-        });
-      }
-    }
+    const nextFileName =
+      String(req.body.file_name || '').trim() ||
+      inferFileName({ file_path: nextFilePath, file_url: nextFileUrl });
+    const nextFileSize = Number(req.body.file_size || 0);
 
     const { rows } = await pool.query(
       `UPDATE tasks
-       SET title = $1, course = $2, description = $3, file_name = $4, file_size = $5, file_url = $6, file_path = $7
-       WHERE id = $8
-       RETURNING *`,
-      [title, course, description, nextFileName, nextFileSize, nextFileUrl, nextFilePath, id]
+       SET title = $1, course = $2, description = $3, file_url = $4, file_path = $5
+       WHERE id = $6
+       RETURNING id, title, course, description, file_url, file_path, created_at`,
+      [title, course, description, nextFileUrl, nextFilePath, id]
     );
 
     res.json({
       message: 'Tugas berhasil diperbarui.',
-      task: rows[0],
+      task: {
+        ...rows[0],
+        file_name: nextFileName,
+        file_size: nextFileSize
+      },
       previousFilePath: hasNewFile ? currentTask.file_path : null
     });
   } catch (error) {
